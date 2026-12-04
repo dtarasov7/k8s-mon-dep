@@ -2,7 +2,7 @@
   "title": "Kubernetes — обязательные Deployment",
   "uid": "required-deployments",
   "schemaVersion": 38,
-  "version": 1,
+  "version": 3,
   "timezone": "browser",
   "time": {
     "from": "now-15m",
@@ -21,6 +21,28 @@
           "value": ""
         },
         "refresh": 1
+      },
+      {
+        "name": "deployment_rows",
+        "label": "Строки таблицы",
+        "type": "custom",
+        "query": "Все : 0,Только с проблемами : 1",
+        "current": {
+          "text": "Все",
+          "value": "0"
+        },
+        "options": [
+          {
+            "text": "Все",
+            "value": "0",
+            "selected": true
+          },
+          {
+            "text": "Только с проблемами",
+            "value": "1",
+            "selected": false
+          }
+        ]
       },
       {
         "name": "interval",
@@ -253,7 +275,7 @@
             "type": "prometheus",
             "uid": "$datasource"
           },
-          "expr": "label_join(\n  label_replace(max by (namespace, deployment) (required_deployment_present), \"column\", \"Наличие\", \"namespace\", \".*\")\n  or label_replace((max by (namespace, deployment) (required_deployment_available) and on (namespace, deployment) max by (namespace, deployment) (required_deployment_present)) or (0 * max by (namespace, deployment) (required_deployment_present) - 1), \"column\", \"Доступно\", \"namespace\", \".*\")\n  or label_replace((max by (namespace, deployment) (required_deployment_desired) and on (namespace, deployment) max by (namespace, deployment) (required_deployment_present)) or (0 * max by (namespace, deployment) (required_deployment_present) - 1), \"column\", \"Заказано\", \"namespace\", \".*\")\n  or label_replace((max by (namespace, deployment) (required_deployment_minimum) and on (namespace, deployment) max by (namespace, deployment) (required_deployment_present)) or (0 * max by (namespace, deployment) (required_deployment_present) - 1), \"column\", \"Минимум\", \"namespace\", \".*\")\n  or label_replace((max by (namespace, deployment) (required_deployment_below_desired) and on (namespace, deployment) max by (namespace, deployment) (required_deployment_present)) or (0 * max by (namespace, deployment) (required_deployment_present) - 1), \"column\", \"Ниже заказа\", \"namespace\", \".*\")\n  or label_replace((max by (namespace, deployment) (required_deployment_below_minimum) and on (namespace, deployment) max by (namespace, deployment) (required_deployment_present)) or (0 * max by (namespace, deployment) (required_deployment_present) - 1), \"column\", \"Ниже минимума\", \"namespace\", \".*\"),\n  \"workload\", \"/\", \"namespace\", \"deployment\"\n)",
+          "expr": "label_join(\n  label_replace(max by (namespace, deployment) (required_deployment_present), \"column\", \"Наличие\", \"namespace\", \".*\")\n  or label_replace((max by (namespace, deployment) (required_deployment_available) and on (namespace, deployment) max by (namespace, deployment) (required_deployment_present)) or (0 * max by (namespace, deployment) (required_deployment_present) - 1), \"column\", \"Доступно\", \"namespace\", \".*\")\n  or label_replace((max by (namespace, deployment) (required_deployment_desired) and on (namespace, deployment) max by (namespace, deployment) (required_deployment_present)) or (0 * max by (namespace, deployment) (required_deployment_present) - 1), \"column\", \"Заказано\", \"namespace\", \".*\")\n  or label_replace((max by (namespace, deployment) (required_deployment_minimum) and on (namespace, deployment) max by (namespace, deployment) (required_deployment_present)) or (0 * max by (namespace, deployment) (required_deployment_present) - 1), \"column\", \"Минимум\", \"namespace\", \".*\")\n  or label_replace((max by (namespace, deployment) (required_deployment_below_desired) and on (namespace, deployment) max by (namespace, deployment) (required_deployment_present)) or (0 * max by (namespace, deployment) (required_deployment_present) - 1), \"column\", \"Ниже заказа\", \"namespace\", \".*\")\n  or label_replace((max by (namespace, deployment) (required_deployment_below_minimum) and on (namespace, deployment) max by (namespace, deployment) (required_deployment_present)) or (0 * max by (namespace, deployment) (required_deployment_present) - 1), \"column\", \"Ниже минимума\", \"namespace\", \".*\"),\n  \"workload\", \"/\", \"namespace\", \"deployment\"\n)\nand on (namespace, deployment) (\n  (required_deployment_present and on () (vector(${deployment_rows:raw}) == 0))\n  or (required_deployment_present == 0)\n  or (required_deployment_below_desired == 1)\n  or (required_deployment_below_minimum == 1)\n)",
           "editorMode": "code",
           "format": "table",
           "instant": true,
@@ -263,18 +285,11 @@
       ],
       "transformations": [
         {
-          "id": "renameByRegex",
-          "options": {
-            "regex": "^Value(?: #A)?$",
-            "renamePattern": "sample"
-          }
-        },
-        {
           "id": "groupingToMatrix",
           "options": {
             "rowField": "workload",
             "columnField": "column",
-            "valueField": "sample"
+            "valueField": "Value"
           }
         },
         {
