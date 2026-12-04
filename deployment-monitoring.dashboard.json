@@ -1,0 +1,439 @@
+{
+  "title": "Kubernetes — обязательные Deployment",
+  "uid": "required-deployments",
+  "schemaVersion": 38,
+  "version": 1,
+  "timezone": "browser",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "refresh": "1m",
+  "templating": {
+    "list": [
+      {
+        "name": "datasource",
+        "label": "Datasource",
+        "type": "datasource",
+        "query": "prometheus",
+        "current": {
+          "text": "prometheus",
+          "value": ""
+        },
+        "refresh": 1
+      },
+      {
+        "name": "interval",
+        "type": "custom",
+        "query": "1m,2m,5m,15m,1h,6h,1d",
+        "hide": 2,
+        "datasource": {
+          "type": "prometheus",
+          "uid": "$datasource"
+        },
+        "current": {
+          "text": "1m",
+          "value": "1m"
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Deployment отсутствуют",
+      "description": "Обязательные Deployment с present = 0. Потеря данных kube-state-metrics тоже может дать этот сигнал.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "$datasource"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 8,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$datasource"
+          },
+          "expr": "sum(max by (namespace, deployment) (required_deployment_present) == bool 0)",
+          "editorMode": "code",
+          "format": "time_series",
+          "instant": true,
+          "range": false,
+          "exemplar": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Реплик меньше заказанного",
+      "description": "Доступно меньше текущего значения spec.replicas. Отсутствующие Deployment учитываются в первой панели.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "$datasource"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 8,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$datasource"
+          },
+          "expr": "sum(max by (namespace, deployment) (required_deployment_below_desired) and on (namespace, deployment) (max by (namespace, deployment) (required_deployment_present) == 1)) or (0 * count(max by (namespace, deployment) (required_deployment_present)))",
+          "editorMode": "code",
+          "format": "time_series",
+          "instant": true,
+          "range": false,
+          "exemplar": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Реплик меньше минимума",
+      "description": "Доступно меньше minAvailable из списка. Порог применяется к существующим Deployment, для которых он задан.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "$datasource"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 8,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$datasource"
+          },
+          "expr": "sum(max by (namespace, deployment) (required_deployment_below_minimum) and on (namespace, deployment) (max by (namespace, deployment) (required_deployment_present) == 1)) or (0 * count(max by (namespace, deployment) (required_deployment_present)))",
+          "editorMode": "code",
+          "format": "time_series",
+          "instant": true,
+          "range": false,
+          "exemplar": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 4,
+      "type": "table",
+      "title": "Состояние Deployment",
+      "description": "Одна строка на пару namespace/deployment. Прочерк означает отсутствие данных или незаданный минимум.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "$datasource"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 24,
+        "h": 14
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$datasource"
+          },
+          "expr": "label_join(\n  label_replace(max by (namespace, deployment) (required_deployment_present), \"column\", \"Наличие\", \"namespace\", \".*\")\n  or label_replace((max by (namespace, deployment) (required_deployment_available) and on (namespace, deployment) max by (namespace, deployment) (required_deployment_present)) or (0 * max by (namespace, deployment) (required_deployment_present) - 1), \"column\", \"Доступно\", \"namespace\", \".*\")\n  or label_replace((max by (namespace, deployment) (required_deployment_desired) and on (namespace, deployment) max by (namespace, deployment) (required_deployment_present)) or (0 * max by (namespace, deployment) (required_deployment_present) - 1), \"column\", \"Заказано\", \"namespace\", \".*\")\n  or label_replace((max by (namespace, deployment) (required_deployment_minimum) and on (namespace, deployment) max by (namespace, deployment) (required_deployment_present)) or (0 * max by (namespace, deployment) (required_deployment_present) - 1), \"column\", \"Минимум\", \"namespace\", \".*\")\n  or label_replace((max by (namespace, deployment) (required_deployment_below_desired) and on (namespace, deployment) max by (namespace, deployment) (required_deployment_present)) or (0 * max by (namespace, deployment) (required_deployment_present) - 1), \"column\", \"Ниже заказа\", \"namespace\", \".*\")\n  or label_replace((max by (namespace, deployment) (required_deployment_below_minimum) and on (namespace, deployment) max by (namespace, deployment) (required_deployment_present)) or (0 * max by (namespace, deployment) (required_deployment_present) - 1), \"column\", \"Ниже минимума\", \"namespace\", \".*\"),\n  \"workload\", \"/\", \"namespace\", \"deployment\"\n)",
+          "editorMode": "code",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "exemplar": false
+        }
+      ],
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^Value(?: #A)?$",
+            "renamePattern": "sample"
+          }
+        },
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "rowField": "workload",
+            "columnField": "column",
+            "valueField": "sample"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "indexByName": {
+              "workload\\column": 0,
+              "Наличие": 1,
+              "Доступно": 2,
+              "Заказано": 3,
+              "Минимум": 4,
+              "Ниже заказа": 5,
+              "Ниже минимума": 6
+            },
+            "renameByName": {
+              "workload\\column": "Namespace / Deployment"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "—"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Наличие"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "Отсутствует",
+                        "color": "red",
+                        "index": 0
+                      },
+                      "1": {
+                        "text": "Есть",
+                        "color": "green",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Ниже заказа"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "-1": {
+                        "text": "—",
+                        "color": "gray",
+                        "index": 0
+                      },
+                      "0": {
+                        "text": "Нет",
+                        "color": "green",
+                        "index": 1
+                      },
+                      "1": {
+                        "text": "Да",
+                        "color": "orange",
+                        "index": 2
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Ниже минимума"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "-1": {
+                        "text": "—",
+                        "color": "gray",
+                        "index": 0
+                      },
+                      "0": {
+                        "text": "Нет",
+                        "color": "green",
+                        "index": 1
+                      },
+                      "1": {
+                        "text": "Да",
+                        "color": "red",
+                        "index": 2
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "Наличие",
+            "desc": false
+          }
+        ]
+      }
+    }
+  ]
+}
